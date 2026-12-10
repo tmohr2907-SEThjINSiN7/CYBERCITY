@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cyber-Stadt</title>
+<style>
+:root{--bg:#f4f1ff;--sf:#fff;--tx:#1d1640;--mu:#6b6590;--ac:#d98200;--ln:#ddd6f5;--up:#0e9f6e;--dn:#d6334a;--bl:#2f6fe4;--ink:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14102a;--sf:#1f1840;--tx:#efeaff;--mu:#a49ccc;--ac:#ffb703;--ln:#38306a;--up:#5be3a1;--dn:#ff6b81;--bl:#6cb4ff;--ink:#14102a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14102a;--sf:#1f1840;--tx:#efeaff;--mu:#a49ccc;--ac:#ffb703;--ln:#38306a;--up:#5be3a1;--dn:#ff6b81;--bl:#6cb4ff;--ink:#14102a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1rem;margin:0;color:var(--mu);font-weight:600}h2{font-size:.95rem;margin:14px 0 6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.big{font-size:clamp(2rem,9vw,3rem);font-weight:700;letter-spacing:-.02em;color:var(--ac);line-height:1.1;margin-top:10px}
+.mu{color:var(--mu);font-size:.82rem}
+section{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:6px 16px 14px;margin:14px 0}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.kpi div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
+.kpi b{display:block;font-size:1rem;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;padding:8px 12px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);min-width:0}
+button{background:var(--ac);color:var(--ink);border:0;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--ln);font-weight:500}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+canvas{width:100%;aspect-ratio:20/11;border:1px solid var(--ln);border-radius:12px;display:block;background:var(--bg)}
+.f{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.f input{flex:1;min-width:80px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--ln);font-size:.88rem}.row:first-of-type{border-top:0}
+.hash{font:11.5px ui-monospace,Menlo,monospace;color:var(--mu);word-break:break-all}
+.log div{font-size:.82rem;color:var(--mu)}.u{color:var(--up)}.d{color:var(--dn)}
+</style>
+</head>
+<body>
+<main>
+<div class="bar"><h1>Cyber-Stadt · lebende Spielgeld-Stadt</h1><button class="g" id="theme" type="button">Hell/Dunkel</button></div>
+<div class="big" id="tot">–</div>
+<div class="mu" id="sub"></div>
+<div class="kpi">
+<div><span class="mu">Girokonto</span><b id="k1">–</b></div>
+<div><span class="mu">Tresor (gesperrt, verzinst)</span><b id="k2">–</b></div>
+<div><span class="mu">Bitcoin</span><b id="k3">–</b></div>
+<div><span class="mu">Stadtkasse · Bank</span><b id="k4">–</b></div>
+</div>
+<div class="bar" style="justify-content:flex-start">
+<button id="go" type="button">Start</button>
+<select id="speed" aria-label="Tempo"><option value="1000">1 Tag/Sek.</option><option value="350" selected>3 Tage/Sek.</option><option value="90">11 Tage/Sek.</option></select>
+</div>
+<section><h2>Die Stadt</h2><canvas id="cv" width="560" height="308"></canvas><div class="mu" id="city" style="margin-top:6px"></div></section>
+
+<section><h2>Bank</h2>
+<div class="f"><select id="to" aria-label="Empfänger"></select><input id="amt" inputmode="decimal" placeholder="Betrag in Φ"><button id="pay" type="button">Überweisen</button></div>
+<div class="f"><input id="tv" inputmode="decimal" placeholder="Φ in den Tresor"><button class="g" id="tre" type="button">Einzahlen</button><input id="po" inputmode="decimal" placeholder="Φ auszahlen"><button class="g" id="out" type="button">Auszahlung beantragen</button></div>
+<div class="mu" id="bmsg" role="status">Unter 1 Φ ist alles gebührenfrei. Jede Überweisung wird mit einem einmaligen Lamport-Schlüssel signiert (hashbasiert, gilt als quantensicher).</div>
+<h2>Foto senden</h2>
+<div class="f"><input id="foto" type="file" accept="image/*"><label class="mu" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="enc" style="flex:none">codiert</label><input id="pass" type="password" placeholder="Passwort (codiert)" autocomplete="off"><button class="g" id="snd" type="button">Senden</button></div>
+<div class="mu" id="fmsg">Unkodiert: 0,000002 Φ pro Bit. Codiert (AES-256): gebührenfrei, die Bitzahl wird trotzdem immer gebucht.</div>
+<h2>Auszahlungen (Spielgeld)</h2><div id="pays" class="mu">Noch keine.</div></section>
+
+<section><h2>Handel und Bauen</h2>
+<div class="f"><input id="ta" inputmode="decimal" placeholder="Φ für Bitcoin"><button id="bb" type="button">BTC kaufen</button><button class="g" id="bs" type="button">Alle BTC verkaufen</button></div>
+<label class="mu" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="auto" style="flex:none">Mein Automat handelt für mich (stoppt bei 15 % Verlust)</label>
+<div class="f"><button id="rig" type="button">Quantenrechner bauen</button><span class="mu" id="rigi"></span></div>
+<h2>Automaten und Bürger</h2><div id="bots"></div></section>
+
+<section><div class="bar"><h2>Kontenbuch (Hash-Kette)</h2><button class="g" id="chk" type="button">Kette prüfen</button></div><div id="led"></div></section>
+<section><h2>Ereignisse</h2><div class="log" id="log"></div></section>
+<div class="mu">Alles hier ist Spielgeld in einer simulierten Stadt. Die Stadt verdient an Gebühren und Steuern, nicht an Handelsgewinnen, und die Automaten können verlieren. Eine Auszahlung bucht nur im Spiel ab. Das Foto verlässt dein Gerät nicht, es wird nur gehasht und gezählt.</div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const PHI=(1+Math.sqrt(5))/2,MICRO=1,FEEBIT=.000002,TLIM=200,WAIT=3,SLIP=.001;
+const kurs=d=>Math.pow(PHI,d/100)*(1+.06*Math.sin(d*.37)+.04*Math.sin(d*.11+1));
+const f2=(n,d=2)=>n.toLocaleString("de-DE",{maximumFractionDigits:d});
+const eur=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:2});
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(4242),gauss=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+async function H(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const hx=a=>[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function lamGen(){const sk=[],pk=[];for(let i=0;i<256;i++){const a=hx(crypto.getRandomValues(new Uint8Array(16))),b=hx(crypto.getRandomValues(new Uint8Array(16)));sk.push([a,b]);pk.push([await H(a),await H(b)])}return{sk,pk}}
+const bitsOf=async m=>BigInt("0x"+await H(m)).toString(2).padStart(256,"0");
+async function lamSign(k,m){const b=await bitsOf(m);return[...b].map((x,i)=>k.sk[i][+x])}
+async function lamVerify(pk,m,s){const b=await bitsOf(m);for(let i=0;i<256;i++)if(await H(s[i])!==pk[i][+b[i]])return false;return true}
+
+let day=0,treas=1500,steuer=.08,pop=18,ev=null,timer=null,lamKey=null,keyNo=1,prevH="0",ledger=[],pays=[],paidOut=0,logs=[],btcE=85000,hist=[85000],chain=Promise.resolve();
+const NAMES=["Du","Mira","Kaito","Lena","Omar"],AUTO=["Trend-Automat","Rückkehr-Automat","Dip-Wächter"];
+const A={};
+for(const n of NAMES)A[n]={n,t:n==="Du"?"du":"spieler",phi:n==="Du"?500:300+Math.floor(R()*400),btc:0,cost:0,tre:0,rigs:0,peak:0};
+for(const n of AUTO)A[n]={n,t:"auto",phi:400,btc:0,cost:0,tre:0,rigs:0,peak:400,start:400};
+const pPhi=()=>btcE/kurs(day),pk=a=>a.phi+a.tre+a.btc*pPhi();
+A.Du.btc=.01;A.Du.cost=.01*pPhi();A.Du.peak=pk(A.Du);
+const einlagen=()=>Object.values(A).reduce((s,a)=>s+a.phi,0);
+const ratio=()=>treas/Math.max(einlagen(),1),bankOpen=()=>ratio()>=.25;
+const log=t=>{logs.unshift(`Tag ${day}: ${t}`);logs.length=Math.min(logs.length,8)};
+function entry(e,sign){
+ chain=chain.catch(()=>{}).then(async()=>{
+  const core={n:ledger.length+1,t:day,...e};
+  if(sign){
+   const m=JSON.stringify(core),key=lamKey,sig=await lamSign(key,m);
+   if(!await lamVerify(key.pk,m,sig))throw new Error("Signatur ungültig");
+   core.sig="L"+keyNo+":"+(await H(sig.join(""))).slice(0,12);keyNo++;lamKey=await lamGen();
+  }else core.sig="–";
+  core.prev=prevH;core.hash=(await H(prevH+JSON.stringify(core))).slice(0,16);
+  prevH=core.hash;ledger.push(core);return core;
+ });return chain;
+}
+function fee(x){return x<MICRO?0:x*.005}
+async function ueberweisen(){
+ const a=A.Du,to=$("to").value,x=parseFloat($("amt").value.replace(",","."));
+ if(!(x>0)||x+fee(x)>a.phi){$("bmsg").textContent="Betrag ungültig oder nicht genug Φ.";return}
+ const fe=fee(x);
+ try{await entry({typ:"überweisung",von:"Du",an:to,amt:+x.toFixed(4),fee:+fe.toFixed(4)},true)}catch(e){$("bmsg").textContent="Signatur fehlgeschlagen: "+e.message;return}
+ if(x+fe>a.phi){$("bmsg").textContent="Konto hat sich inzwischen verändert.";return}
+ a.phi-=x+fe;A[to].phi+=x;treas+=fe;$("amt").value="";
+ $("bmsg").textContent=`${f2(x,4)} Φ an ${to} überwiesen (Gebühr ${f2(fe,4)} Φ${x<MICRO?", Mikro-Betrag gebührenfrei":""}, einmalig signiert).`;render();
+}
+function tresor(){const x=parseFloat($("tv").value.replace(",","."));if(!(x>0)||x>A.Du.phi){$("bmsg").textContent="Betrag ungültig.";return}A.Du.phi-=x;A.Du.tre+=x;$("tv").value="";$("bmsg").textContent=`${f2(x)} Φ liegen im Tresor, es gibt keinen Weg zurück.`;render()}
+function auszahlen(){
+ const x=parseFloat($("po").value.replace(",","."));
+ if(!bankOpen()){$("bmsg").textContent="Bankruhe: Die Reserve der Stadtkasse liegt unter 25 %. Keine Auszahlungen.";return}
+ const heute=pays.filter(p=>p.tag===day).reduce((s,p)=>s+p.amt,0);
+ if(!(x>0)||x>A.Du.phi){$("bmsg").textContent="Betrag ungültig oder nicht genug Φ.";return}
+ if(heute+x>TLIM){$("bmsg").textContent=`Tageslimit ${TLIM} Φ überschritten.`;return}
+ const fe=fee(x);A.Du.phi-=x;pays.unshift({id:pays.length+1,tag:day,due:day+WAIT,amt:x,fee:fe,st:"wartet"});$("po").value="";
+ $("bmsg").textContent=`Antrag über ${f2(x)} Φ gestellt, Prüfung dauert ${WAIT} Tage. Gebühr ${f2(fe,2)} Φ.`;render();
+}
+async function foto(){
+ const f=$("foto").files[0];if(!f){$("fmsg").textContent="Bitte zuerst ein Foto wählen.";return}
+ if(f.size>5e6){$("fmsg").textContent="Das Foto ist größer als 5 MB.";return}
+ const enc=$("enc").checked,pw=$("pass").value;if(enc&&!pw){$("fmsg").textContent="Für codiertes Senden fehlt das Passwort.";return}
+ let buf=await f.arrayBuffer();
+ if(enc){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt"]);
+  buf=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,buf)}
+ const bits=buf.byteLength*8,fe=enc?0:bits*FEEBIT,dh=[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,16);
+ if(fe>A.Du.phi){$("fmsg").textContent=`Nicht genug Φ: Die Gebühr beträgt ${f2(fe,2)} Φ.`;return}
+ const to=$("to").value;
+ try{await entry({typ:"foto",von:"Du",an:to,amt:0,fee:+fe.toFixed(4),bits,codiert:enc,daten:dh},true)}catch(e){$("fmsg").textContent="Signatur fehlgeschlagen.";return}
+ A.Du.phi-=fe;treas+=fe;$("foto").value="";
+ $("fmsg").textContent=`Foto an ${to}: ${bits.toLocaleString("de-DE")} Bit, ${enc?"codiert, gebührenfrei":"Gebühr "+f2(fe,2)+" Φ"}. Hash ${dh}.`;render();
+}
+function buyB(a,x){const pr=pPhi()*(1+SLIP),fe=fee(x),u=(x-fe)/pr;a.phi-=x;a.btc+=u;a.cost+=x-fe;treas+=fe}
+function sellB(a,u){
+ if(!(a.btc>0))return;u=Math.min(u,a.btc);const g=u*pPhi()*(1-SLIP),fe=fee(g),cs=a.cost*u/a.btc,pnl=g-fe-cs,tax=pnl>0?pnl*.1:0;
+ a.btc-=u;a.cost-=cs;a.phi+=g-fe-tax;treas+=fe+tax;
+}
+const sm=(p,n)=>p.slice(-n).reduce((x,y)=>x+y,0)/n;
+function automat(a,s){
+ if(hist.length<31)return;const p=hist,x=p[p.length-1],hold=a.btc*pPhi();
+ if(s==="trend"){if(sm(p,10)>sm(p,30)&&hold<a.phi*.3&&a.phi>2)buyB(a,a.phi*.2);else if(sm(p,10)<sm(p,30)&&a.btc>0)sellB(a,a.btc)}
+ if(s==="rev"){const m=sm(p,20);if(x<m*.95&&a.phi>2)buyB(a,a.phi*.15);else if(x>m*1.05&&a.btc>0)sellB(a,a.btc)}
+ if(s==="dip"){const hi=Math.max(...p.slice(-20));if(x<hi*.9&&a.phi>2&&a.btc===0)buyB(a,a.phi*.3);else if(a.btc>0&&x>hi*.97)sellB(a,a.btc)}
+}
+function tick(){
+ day++;btcE=Math.max(btcE*(1+.03*gauss()),100);hist.push(btcE);
+ if(!ev&&R()<.04){ev=R()<.5?{n:"Boom",left:10,m:1.5}:{n:"Krise",left:10,m:.6};log(`Ereignis: ${ev.n} für 10 Tage`)}
+ const em=ev?ev.m:1;if(ev&&--ev.left<=0){log(`${ev.n} ist vorbei`);ev=null}
+ treas+=pop*5*steuer*em-pop*.35;
+ for(const a of Object.values(A)){
+  const inc=a.rigs*.8*(1+.2*Math.sin(day*.5))*em;a.phi+=inc*(1-steuer);treas+=inc*steuer;
+  const z=a.tre*.0003;if(z>0&&treas>500){a.tre+=z;treas-=z}
+ }
+ for(const[n,s]of[["Trend-Automat","trend"],["Rückkehr-Automat","rev"],["Dip-Wächter","dip"]])automat(A[n],s);
+ const du=A.Du;pk(du)>du.peak&&(du.peak=pk(du));
+ if($("auto").checked){if((du.peak-pk(du))/du.peak>=.15){$("auto").checked=false;log("Handbremse: Dein Automat stoppt bei 15 % Verlust")}else automat(du,"trend")}
+ for(const n of["Mira","Kaito","Lena","Omar"]){
+  const a=A[n];
+  if(R()<.1&&a.phi>5){const t=NAMES[Math.floor(R()*5)];if(t!==n){const x=+(.3+R()*25).toFixed(2),fe=fee(x);if(a.phi>x+fe){a.phi-=x+fe;A[t].phi+=x;treas+=fe;entry({typ:"überweisung",von:n,an:t,amt:x,fee:+fe.toFixed(4)},false)}}}
+  const c=40*Math.pow(PHI,a.rigs);if(R()<.03&&a.phi>c*1.5){a.phi-=c;a.rigs++;treas+=c*.1}
+ }
+ for(const p of pays)if(p.st==="wartet"&&day>=p.due){
+  if(bankOpen()){p.st="ausgezahlt";treas+=p.fee;paidOut+=(p.amt-p.fee)*kurs(day);log(`Auszahlung #${p.id}: ${eur((p.amt-p.fee)*kurs(day))} (Spielgeld)`)}
+  else p.st="verzögert";
+ }
+ if(day%10===0){const r=ratio();if(r<.35&&steuer<.15){steuer+=.01;log(`Bürgermeister-KI erhöht die Steuer auf ${f2(steuer*100,0)} %`)}else if(r>.6&&steuer>.03){steuer-=.01;log(`Bürgermeister-KI senkt die Steuer auf ${f2(steuer*100,0)} %`)}}
+ if(day%5===0&&treas>1500&&pop<40){pop++;log("Ein neuer Bürger zieht in die Stadt")}
+ if(treas<200&&pop>8&&day%3===0){pop--;log("Ein Bürger verlässt die Stadt")}
+ if(treas<0)treas=0;
+ render();
+}
+function render(){
+ const d=A.Du,k=kurs(day),w=pk(d);
+ $("tot").textContent=eur(w*k);
+ $("sub").textContent=`Tag ${day} · 1 Φ = ${eur(k)} · 1 BTC = ${eur(btcE)}${ev?" · "+ev.n:""}`;
+ $("k1").textContent=f2(d.phi)+" Φ";$("k2").textContent=f2(d.tre)+" Φ";
+ $("k3").textContent=f2(d.btc,6)+" ₿ (≈ "+eur(d.btc*btcE)+")";
+ $("k4").innerHTML=`${f2(treas)} Φ · <span class="${bankOpen()?"u":"d"}">${bankOpen()?"offen":"Bankruhe"}</span>`;
+ $("city").textContent=`${pop} Bürger · Steuer ${f2(steuer*100,0)} % · Reserve ${f2(ratio()*100,0)} % der Einlagen · ${Object.values(A).reduce((s,a)=>s+a.rigs,0)} Quantenrechner · ausgezahlt ${eur(paidOut)}`;
+ $("rigi").textContent=`Kosten ${f2(40*Math.pow(PHI,d.rigs))} Φ, bringt etwa 0,8 Φ pro Tag (du hast ${d.rigs}).`;
+ $("pays").innerHTML=pays.length?pays.slice(0,4).map(p=>`<div class="row"><span>#${p.id} · ${f2(p.amt)} Φ</span><span>${p.st}${p.st==="wartet"?" bis Tag "+p.due:""}</span></div>`).join(""):"Noch keine.";
+ $("bots").innerHTML=Object.values(A).filter(a=>a.n!=="Du").map(a=>{const v=pk(a),pl=a.t==="auto"?(v-a.start)/a.start:null;return`<div class="row"><span>${a.n} <span class="mu">${a.t}${a.rigs?" · "+a.rigs+" Rechner":""}</span></span><span>${f2(v)} Φ${pl!==null?` <b class="${pl>=0?"u":"d"}">${pl>=0?"+":""}${f2(pl*100,1)} %</b>`:""}</span></div>`}).join("");
+ $("led").innerHTML=ledger.slice(-5).reverse().map(e=>`<div class="row"><span>#${e.n} ${e.typ} <b>${e.von}→${e.an}</b>${e.bits?` · ${e.bits.toLocaleString("de-DE")} Bit${e.codiert?" 🔒":""}`:` · ${f2(e.amt,4)} Φ`}</span><span class="hash">${e.sig} · ${e.hash}</span></div>`).join("")||'<span class="mu">Noch keine Buchungen.</span>';
+ $("log").innerHTML=logs.map(l=>`<div>${l}</div>`).join("");
+}
+$("chk").onclick=async()=>{
+ let p="0",ok=true;for(const e of ledger){const{hash,...r}=e;if((await H(p+JSON.stringify(r))).slice(0,16)!==hash){ok=false;break}p=hash}
+ log(ok?`Kette in Ordnung (${ledger.length} Buchungen)`:"ACHTUNG: Die Kette wurde verändert");render();
+};
+const cv=$("cv"),cx=cv.getContext("2d"),CITIZENS=[];
+const BLD=[{x:2,y:2,w:4,h:3,e:"🏦",c:"#2f6fe4"},{x:8,y:1,w:4,h:3,e:"📈",c:"#0e9f6e"},{x:14,y:2,w:4,h:3,e:"⚛️",c:"#d98200"},{x:2,y:7,w:5,h:3,e:"🏠",c:"#8a63d2"},{x:10,y:7,w:3,h:3,e:"🌳",c:"#3aa05a"},{x:15,y:7,w:3,h:3,e:"📷",c:"#d6334a"}];
+function draw(){
+ const T=28,g=getComputedStyle(document.documentElement);
+ cx.clearRect(0,0,560,308);
+ for(const b of BLD){cx.globalAlpha=.28;cx.fillStyle=b.c;cx.fillRect(b.x*T,b.y*T,b.w*T,b.h*T);cx.globalAlpha=1;cx.font="22px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(b.e,(b.x+b.w/2)*T,(b.y+b.h/2)*T)}
+ const rigs=Object.values(A).reduce((s,a)=>s+a.rigs,0);cx.fillStyle="#d98200";for(let i=0;i<Math.min(rigs,12);i++)cx.fillRect(14*T+4+(i%6)*18,4*T+6+Math.floor(i/6)*8,12,5);
+ while(CITIZENS.length<pop)CITIZENS.push({x:Math.random()*20*T,y:Math.random()*11*T,t:BLD[Math.floor(Math.random()*6)]});
+ CITIZENS.length=pop;cx.fillStyle=g.getPropertyValue("--tx");
+ for(const c of CITIZENS){const tx=(c.t.x+c.t.w/2)*T,ty=(c.t.y+c.t.h/2)*T,dx=tx-c.x,dy=ty-c.y,dd=Math.hypot(dx,dy);
+  if(dd<10)c.t=BLD[Math.floor(Math.random()*6)];else{c.x+=dx/dd*.8;c.y+=dy/dd*.8}cx.fillRect(c.x-2,c.y-2,4,4)}
+ const n=.35*(1-Math.cos(day*.6))/2;cx.fillStyle="rgba(10,6,40,"+n+")";cx.fillRect(0,0,560,308);
+ requestAnimationFrame(draw);
+}
+function setTimer(on){clearInterval(timer);timer=null;$("go").textContent="Start";if(on){timer=setInterval(tick,+$("speed").value);$("go").textContent="Pause"}}
+$("go").onclick=()=>setTimer(!timer);$("speed").onchange=()=>{if(timer)setTimer(true)};
+$("pay").onclick=ueberweisen;$("tre").onclick=tresor;$("out").onclick=auszahlen;$("snd").onclick=foto;
+$("bb").onclick=()=>{const x=parseFloat($("ta").value.replace(",","."));if(x>0&&x<=A.Du.phi){buyB(A.Du,x);$("ta").value="";log(`Du kaufst BTC für ${f2(x)} Φ`)}render()};
+$("bs").onclick=()=>{if(A.Du.btc>0){sellB(A.Du,A.Du.btc);log("Du verkaufst alle BTC")}render()};
+$("rig").onclick=()=>{const c=40*Math.pow(PHI,A.Du.rigs);if(A.Du.phi>=c){A.Du.phi-=c;A.Du.rigs++;treas+=c*.1;log("Du baust einen Quantenrechner")}else log("Zu wenig Φ für den Quantenrechner");render()};
+$("theme").onclick=()=>{const r=document.documentElement,d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"};
+$("to").innerHTML=NAMES.filter(n=>n!=="Du").concat(AUTO).map(n=>`<option>${n}</option>`).join("");
+for(let i=0;i<40;i++){hist.push(hist[hist.length-1]*(1+.03*gauss()))}btcE=hist[hist.length-1];
+log("Die Stadt erwacht. 5 Spieler und 3 Automaten leben hier.");
+(async()=>{lamKey=await lamGen();render();draw()})();
+</script>
+</body>
+</html>
